@@ -1,3 +1,7 @@
+---
+summary: Which admin-kit styling hooks a host may use (tokens, data-admin-kit-part, props), why .admin-kit__* classes are private, and the per-consumer migration
+kind: reference
+---
 # Styling surface
 
 Every `.admin-kit__*` class is private and can change in any release. A host
