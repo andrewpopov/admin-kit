@@ -541,7 +541,7 @@ function findPrivateClassSelectors(cssFiles) {
             const name = match[1] ?? match[2];
             if (PRIVATE_CLASS_ALLOWLIST.has(name)) continue;
             const line = css.slice(0, preludeStart + match.index).split('\n').length;
-            found.push(`${relativePosix(path)}:${line}: host selector targets the private class .${name}; use a documented data-admin-kit-part, public token or prop (docs/styling-surface.md).`);
+            found.push(`${relativePosix(path)}:${line}: host selector targets the private class .${name}; use a documented data-admin-kit-part, public token or prop (docs/reference/styling-surface.md).`);
           }
         }
         preludeStart = i + 1;

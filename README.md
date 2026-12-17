@@ -258,7 +258,7 @@ skipped with a `WARN` line, not failed.
 
 `.admin-kit__*` classes are private. Hosts use public tokens, `data-admin-kit-part`
 hooks and props, listed with the migration table in
-[`docs/styling-surface.md`](docs/styling-surface.md). Conformance warns on a
+[`docs/reference/styling-surface.md`](docs/reference/styling-surface.md). Conformance warns on a
 host selector that targets a private class and fails on it with `--strict`.
 
 ### Theming
