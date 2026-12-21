@@ -38,7 +38,7 @@ authorization, and product-specific pages.
 ## Install
 
 ```sh
-npm install --save-exact @andrewpopov/admin-kit@0.48.2
+npm install --save-exact @andrewpopov/admin-kit@0.49.1
 ```
 
 This package is published to the fleet registry. Point the `@andrewpopov` scope
@@ -95,6 +95,54 @@ toolbars, card actions) is not restyled and needs `admin-kit__button` to get the
 kit look. A host control rendered inside a panel root or a dialog (a panel
 render prop, dialog children) is restyled; give it a utility class, which
 beats the `admin-kit` layer, to opt out.
+
+## API
+
+Five entry points ship in `package.json` `exports`: `.`, `./core`, `./react`, `./testing` and `./bridges`, plus `./styles.css` and the `admin-kit-conformance` bin. The root entry re-exports everything in `./core` and `./react` and `createAdminPageFixture` from `./testing`; `./bridges` is import-only by subpath. Signatures, defaults, thrown errors and every exported type are in [`docs/reference/core.md`](docs/reference/core.md), [`docs/reference/react.md`](docs/reference/react.md) and [`docs/reference/bridges.md`](docs/reference/bridges.md).
+
+### `@andrewpopov/admin-kit/core` (29 runtime exports)
+
+| Export | What it does |
+|---|---|
+| `ADMIN_CAPABILITIES` | The eleven generic capability names |
+| `defineAdminConsole`, `defineAdminPortal`, `defineAdminApp` | Validate and freeze section, grouped and capability registries; throw on empty, blank or duplicate ids and on an unknown or repeated capability |
+| `defineAdminUsersAdapter`, `defineAdminMembershipsAdapter`, `defineAdminSessionsAdapter`, `defineAdminLogsAdapter`, `defineAdminEventsAdapter`, `defineAdminFeatureFlagsAdapter`, `defineAdminApiKeysAdapter` | Validate declarative options and freeze an adapter; the host keeps its mutation functions |
+| `validateAdminFeatureFlagsSnapshot`, `validateAdminApiKeys`, `validateAdminApiKeyCreated`, `validateAdminApiKeyCreateRequest`, `validateAdminApiKeyScopeUpdate`, `validateAdminEventsPage`, `validateAdminLogsSnapshot`, `validateAdminMemberships`, `validateAdminSessions`, `validateReleaseNote`, `validateReleaseNoteDetail`, `validateReleaseNotesPage` | Reject a misleading or malformed adapter result with a plain `Error` and return a frozen copy |
+| `normalizeAdminFailure(error)` | Turns any thrown value into `{ message, retryable, code }`; `retryable` defaults to `false` |
+| `formatAdminTimestamp(value, format?)` | Formats a valid ISO-8601 value; returns any other string unchanged |
+| `resolveAdminApiKeyState(key, now?)` | The effective state: revoked beats expired, an unparseable `expiresAt` is `revoked` |
+| `summarizeAdminApiKeys(keys, now?)`, `deriveAdminApiKeysPosture(summary)`, `deriveAdminApiKeysQueue(summary)` | Counts, posture kind and tone, and the ordered follow-up queue for a key list |
+
+### `@andrewpopov/admin-kit/react` (40 runtime exports)
+
+| Export | What it does |
+|---|---|
+| `AdminApp`, `AdminPortal`, `AdminAppShell`, `AdminConsole` (deprecated) | Shells: capability-registry app, grouped portal, host-navigation shell, tab console |
+| `AdminTheme`, `AdminWorkspace`, `AdminPanelHeader`, `AdminPanelStateView` | Theme boundary, operational page frame, panel title band with a collapsible region, loading, empty and error states |
+| `AdminDataTable`, `AdminMobileCellLabel`, `AdminPagination`, `AdminFilterChip`, `AdminStatusSummary` | Table, its phone cell label, pager, applied-filter chip, status list |
+| `AdminCard`, `AdminField`, `AdminStack`, `AdminSwitch`, `AdminActionButton`, `AdminDialog`, `AdminConfirmationDialog` | Containers, controls and dialogs for host content |
+| `UsersPanel`, `FeatureFlagsPanel`, `ApiKeysPanel`, `EventsPanel`, `MembershipsPanel`, `LogsPanel`, `SessionsPanel`, `ReleaseNotesPanel`, `OperationalJobsPanel`, `BackupsPanel`, `SettingsPanel` | Adapter-backed panels |
+| `AdminApiKeyForm`, `AdminScopePicker` | The credential create and edit form, and the grouped scope selector |
+| `AdminLabelsProvider`, `useAdminMessages`, `useAdminLabels`, `defaultAdminMessages`, `defaultAdminLabels`, `adminCountMessage`, `formatAdminCount` | Localization: provider, hooks, English defaults, plural-aware counts |
+
+### `@andrewpopov/admin-kit/testing` (1 runtime export)
+
+`createAdminPageFixture<T>(items: readonly T[], page = 1, pageSize = items.length, total = items.length): AdminPage<T>` builds a frozen `AdminPage` for adapter and consumer tests. It throws `createAdminPageFixture: total cannot be smaller than the number of items.` when `total < items.length`, and `createAdminPageFixture: page <page> with pageSize <n> and <count> items exceeds total <total>.` when the earlier pages plus these items exceed `total`. It has no exported types.
+
+### `@andrewpopov/admin-kit/bridges` (4 runtime exports)
+
+| Export | What it does |
+|---|---|
+| `createFeatureFlagsAdapter({ flags, registry, setEnabled? })` | `AdminFeatureFlagsAdapter` over a `feature-flags-kit` front end |
+| `createBackupsAdapter({ listBackups, runBackup?, restoreBackup? })` | `AdminBackupsAdapter` over a `db-backup` listing, paginated in memory |
+| `createApiKeysAdapter({ store, listCredentials, issue, issueReplacement, prefix, peppers, nameOf, now? })` | `AdminApiKeysAdapter` over an `api-access-kit` credential store |
+| `BackupNotRestorableError` | Thrown by `restore.execute` for a backup that is not `completed` |
+
+Behavior of the three factories is described under [Reference bridges](#reference-bridges).
+
+### `@andrewpopov/admin-kit/styles.css` and `admin-kit-conformance`
+
+The stylesheet is one `@layer admin-kit` block (see [Styling contract](#styling-contract)). `admin-kit-conformance` is the consumer gate: it fails a consumer that omits the stylesheet or the layer order, overrides an internal token, or picks a low-contrast brand token, and warns on a private class selector (fails under `--strict`).
 
 ## Release notes for signed-in users
 
@@ -190,10 +238,11 @@ portal, navigation, spacing, and responsive behavior remain unchanged without
 adding a duplicate masthead.
 
 The supported capability names are `users`, `sessions`, `logs`, `events`,
-`feature-flags`, `api-keys`, `memberships`, `backups`, `operational-jobs`, and
-`settings`. Product-specific sections use a descriptive `custom:<name>` value,
-such as `custom:catalog` or `custom:home-assistant`. Keep a small adapter next
-to a generic route and let the panel own the generic interaction lifecycle.
+`feature-flags`, `api-keys`, `memberships`, `backups`, `operational-jobs`,
+`settings`, and `release-notes`. Product-specific sections use a descriptive
+`custom:<name>` value, such as `custom:catalog` or `custom:home-assistant`. Keep
+a small adapter next to a generic route and let the panel own the generic
+interaction lifecycle.
 
 `AdminConsole` is deprecated. Existing consumers may migrate incrementally,
 but new administration areas must use `AdminApp`. `AdminPortal` remains a
